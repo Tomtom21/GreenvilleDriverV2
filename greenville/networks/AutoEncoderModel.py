@@ -13,12 +13,12 @@ def conv_block(in_ch, out_ch, stride=1):
 
 
 class AutoEncoder(nn.Module):
-    """Fully convolutional autoencoder for grayscale frames.
+    """Fully convolutional autoencoder for RGB frames.
 
-    Default: (N, 1, 160, 360) -> latent (N, 8 * 10 * 23) -> (N, 1, 160, 360) in [0, 1].
+    Default: (N, 3, 160, 360) -> latent (N, 8 * 10 * 23) -> (N, 3, 160, 360) in [0, 1].
     """
 
-    def __init__(self, input_size=(160, 360), channels=(32, 64, 128, 256), latent_channels=8):
+    def __init__(self, input_size=(160, 360), channels=(32, 64, 128, 256), latent_channels=8, input_channels=3):
         super().__init__()
 
         # Spatial size after each stride-2 conv (ceil because of padding=1)
@@ -30,7 +30,7 @@ class AutoEncoder(nn.Module):
 
         # Encoder: strided conv downsamples, second conv refines
         encoder = []
-        in_ch = 1
+        in_ch = input_channels
         for out_ch in channels:
             encoder += [conv_block(in_ch, out_ch, stride=2), conv_block(out_ch, out_ch)]
             in_ch = out_ch
@@ -54,7 +54,7 @@ class AutoEncoder(nn.Module):
             in_ch = out_ch
         self.decoder = nn.Sequential(*decoder)
 
-        self.output_conv = nn.Conv2d(in_ch, 1, kernel_size=3, padding=1)
+        self.output_conv = nn.Conv2d(in_ch, input_channels, kernel_size=3, padding=1)
         self.sigmoid = nn.Sigmoid()
 
     def encode(self, img_tensor):

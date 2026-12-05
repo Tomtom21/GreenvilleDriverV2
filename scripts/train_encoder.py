@@ -29,7 +29,7 @@ def load_video_frames(video_path, stride):
             if not ret:
                 break
             frame = cv2.resize(frame, IMAGE_SIZE, interpolation=cv2.INTER_AREA)
-            frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+            frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         elif not video.grab():
             break
         index += 1
@@ -40,7 +40,7 @@ def load_video_frames(video_path, stride):
 class ImageDataset(Dataset):
     def __init__(self, frames):
         # Stored as uint8 on the CPU; converted to float per item to keep memory low
-        self.images = torch.from_numpy(np.stack(frames)).unsqueeze(1)
+        self.images = torch.from_numpy(np.stack(frames)).permute(0, 3, 1, 2)
 
     def __len__(self):
         return len(self.images)
@@ -166,7 +166,7 @@ def render_test_video(model, device):
         cv2.VideoWriter_fourcc(*"mp4v"),
         video.get(cv2.CAP_PROP_FPS),
         (width * 2, height),
-        False,
+        True,
     )
 
     model.eval()
@@ -176,11 +176,12 @@ def render_test_video(model, device):
             if not ret:
                 break
             frame = cv2.resize(frame, IMAGE_SIZE, interpolation=cv2.INTER_AREA)
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-            tensor = torch.from_numpy(gray).float().div(255.0).to(device)[None, None]
-            output = model(tensor).squeeze().cpu().numpy()
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().div(255.0).to(device)[None]
+            output = model(tensor).squeeze(0).permute(1, 2, 0).cpu().numpy()
             output = (output * 255).clip(0, 255).astype(np.uint8)
-            writer.write(np.hstack([gray, output]))
+            output_bgr = cv2.cvtColor(output, cv2.COLOR_RGB2BGR)
+            writer.write(np.hstack([frame, output_bgr]))
             pbar.update(1)
 
     video.release()
