@@ -1,0 +1,10 @@
+*.json
+
+*.mp4
+checkpoint.pth
+
+.idea
+__pycache__/
+.ipynb_checkpoints/
+
+venv
